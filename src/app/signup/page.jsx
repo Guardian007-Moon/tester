@@ -1,36 +1,27 @@
-
-
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useFormState, useFormStatus } from 'react-dom';
+import { signup } from './actions';
 import PageTransitionLink from '@/components/PageTransitionLink';
-import { School, User, Lock, Mail, CheckCircle, Activity, FileText, Smartphone, Loader2 } from 'lucide-react';
+import { School, User, Lock, Mail, CheckCircle, Activity, FileText, Smartphone, Loader2, AlertCircle } from 'lucide-react';
 import Head from 'next/head';
-import { usePageTransition } from '@/context/PageTransitionContext';
+
+// A new component to handle the submit button's pending state
+function SubmitButton() {
+  const { pending } = useFormStatus();
+
+  return (
+    <button type="submit" className="signup-btn" disabled={pending}>
+      {pending && <Loader2 className="animate-spin" />}
+      {pending ? 'Creating Account...' : 'Sign Up'}
+    </button>
+  );
+}
 
 export default function SignupPage() {
-  const router = useRouter();
-  const { setIsTransitioning } = usePageTransition();
-  const [isLoading, setIsLoading] = useState(false);
-  const [username, setUsername] = useState('');
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setIsLoading(true);
-    setIsTransitioning(true); // Start transition before navigation
-
-    if (typeof window !== 'undefined') {
-        localStorage.setItem('loggedInUsername', username);
-    }
-
-    // Simulate network delay then navigate
-    setTimeout(() => {
-      // In a real app, you would handle the signup logic here.
-      // For this prototype, we'll just redirect to the courses page.
-      router.push('/courses');
-    }, 500); // Reduced delay
-  };
+  // useFormState hooks the form to our server action
+  const initialState = { error: null };
+  const [state, formAction] = useFormState(signup, initialState);
 
   return (
     <>
@@ -46,6 +37,7 @@ export default function SignupPage() {
           --light: #f8f9fa;
           --dark: #212529;
           --gray: #bdbdbd;
+          --danger: #e74c3c;
         }
         .signup-body {
           font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -232,6 +224,19 @@ export default function SignupPage() {
           margin-right: 12px;
           font-size: 16px;
         }
+        .error-message {
+            background-color: rgba(231, 76, 60, 0.25);
+            color: #fff;
+            border: 1px solid var(--danger);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
         @media (max-width: 768px) {
           .signup-container { flex-direction: column; }
           .info-box { display: none; }
@@ -256,35 +261,48 @@ export default function SignupPage() {
             <h2>Create Your Account {'\u{1F4DD}'}</h2>
             <p className="signup-subtitle">Join us and streamline your classroom management.</p>
             
-            <form onSubmit={handleSubmit}>
+            <form action={formAction}>
+              {state?.error && (
+                <div className="error-message">
+                  <AlertCircle size={18} />
+                  <span>{state.error}</span>
+                </div>
+              )}
               <div className="input-group">
-                <label htmlFor="fullname">Full Name</label>
+                <label htmlFor="name">Full Name</label>
                 <input 
                     type="text" 
-                    id="fullname" 
+                    id="name" 
+                    name="name" // Added name attribute
                     placeholder="e.g., Professor Smith" 
                     required 
-                    disabled={isLoading}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
                 />
                 <User className="icon" />
               </div>
               <div className="input-group">
                 <label htmlFor="email">Email Address</label>
-                <input type="email" id="email" placeholder="Enter your email" required disabled={isLoading}/>
+                <input 
+                  type="email" 
+                  id="email" 
+                  name="email" // Added name attribute
+                  placeholder="Enter your email" 
+                  required
+                />
                 <Mail className="icon" />
               </div>
               <div className="input-group">
                 <label htmlFor="password">Password</label>
-                <input type="password" id="password" placeholder="Create a strong password" required disabled={isLoading}/>
+                <input 
+                  type="password" 
+                  id="password" 
+                  name="password" // Added name attribute
+                  placeholder="Create a strong password" 
+                  required
+                />
                 <Lock className="icon" />
               </div>
               
-              <button type="submit" className="signup-btn" disabled={isLoading}>
-                {isLoading && <Loader2 className="animate-spin" />}
-                {isLoading ? 'Creating Account...' : 'Sign Up'}
-              </button>
+              <SubmitButton />
             </form>
 
             <div className="login-link">
